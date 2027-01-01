@@ -3,7 +3,7 @@
 Our own history, newest on top. Upstream's is in `CHANGELOG.md`, untouched. Releases before
 `1.7.0+16` are on the [releases page](https://github.com/ShiroiKuma0/shiroikuma-memo/releases).
 
-## Unreleased
+## 1.7.0+2026-11-16.23-42.g4260b1cb+025 — 2027-01-01
 
 ### 白い熊 メモ
 - **The version name carries the upstream commit the fork sits on**:
@@ -38,6 +38,9 @@ Our own history, newest on top. Upstream's is in `CHANGELOG.md`, untouched. Rele
 - From Commons `sk12`: a file written into a chosen directory under a name that is taken gets a number
   (“x (1).zip”) in place of failing.
 - This file: our history moved here from `CHANGELOG.md`, which is upstream's text again.
+
+### Upstream Fossify Notes
+Nothing new: the base is still upstream `main` at `4260b1cb`.
 
 ## 1.7.0+021 — 2026-11-22
 

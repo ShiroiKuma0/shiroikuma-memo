@@ -6,11 +6,11 @@
 
 **Fossify Notes in black and pure yellow — themed down to every single element.**
 
-A fork of [Fossify Notes](https://github.com/FossifyOrg/Notes) with **major additions**: the black-yellow look on every surface — outlined pills, pill menus with icons coloured by what a row does, outlined switches — with **every colour a settable role**, a folding UI page with a draggable index, one-ZIP Export/Import of settings **and notes**, headless backup and a clean-phone data restore driven by sister apps, and per-element custom fonts.
+A fork of [Fossify Notes](https://github.com/FossifyOrg/Notes) with **major additions**: the black-yellow look on every surface — outlined pills, pill menus with icons coloured by what a row does, outlined switches — with **every colour a settable role**, a folding UI page with a draggable index, the family's own **file dialog and share dialog**, one-ZIP Export/Import of settings **and notes**, headless backup and a clean-phone data restore driven by sister apps, and per-element custom fonts.
 
 Installs **side-by-side** with Fossify Notes (app id `shiroikuma.memo`).
 
-**📥 Latest release: [`1.7.0+021`](https://github.com/ShiroiKuma0/shiroikuma-memo/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-memo/releases)
+**📥 Latest release: [`1.7.0+2026-11-16.23-42.g4260b1cb+025`](https://github.com/ShiroiKuma0/shiroikuma-memo/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-memo/releases)
 
 </div>
 
@@ -27,6 +27,14 @@ The page is a **folding accordion**: every section starts folded, a tap on its h
 ## 💊 Pills, switches and menus that show what can be pressed
 
 Every action is an **outlined pill**, never a filled slab: the main action of a block has a thick frame and bold text, every other a thin one, and one that deletes turns red. Switches are an outlined pill with a solid dot. The ⋮ menu is a column of **full-width pills, each with an icon coloured by what the row does** — open green, write blue, share orange, lock magenta, delete red — and a › where a row opens something. The same colours mark the rows of the UI page and of Settings, so a menu is read by colour before it is read by word.
+
+---
+
+## 📂 One file dialog, one share dialog
+
+Every disk operation — opening a file as a note, exporting a note, importing a directory, exporting and importing all notes, the export directory, adding a font, the directory of the automatic backups — opens **the family's own file dialog**: almost the whole screen, breadcrumbs, a storage bar, a search with filters, and the name field when saving. Android's picker is not used any more. What comes back is a real path, so a note can be **kept in step with its file** without a grant the system may take back. The dialog lives on “Access to all files”, which the app asks for once at a start by hand.
+
+*Share* opens **the family's share dialog**: the receiving apps as outlined pills in an order of your own (hold and move), direct targets inside other apps, hidden apps, and a floating count. Both dialogs have their colour roles on the UI page.
 
 ---
 
@@ -60,7 +68,7 @@ The default look is solid black `#000000` with **pure yellow `#FFFF00`** — the
 
 ## 🔓 No nags
 
-Built against a patched Fossify Commons (`7.1.3-sk1`) with the "fake version" / sideloading checks removed — no modded-app dialog even though the app id isn't `org.fossify.*`. The same Commons carries the family's look and its colour roles.
+Built against a patched Fossify Commons (`7.1.3-sk12`) with the "fake version" / sideloading checks removed — no modded-app dialog even though the app id isn't `org.fossify.*`. The same Commons carries the family's look and its colour roles.
 
 ## Built on Fossify Notes
 
@@ -71,8 +79,8 @@ A fork of [Fossify Notes](https://github.com/FossifyOrg/Notes) (app id `shiroiku
 ```bash
 git clone git@github.com:ShiroiKuma0/shiroikuma-memo.git
 cd shiroikuma-memo
-# needs JDK 17+ and the Android SDK; publish the patched commons 7.1.3-sk1 to mavenLocal first
+# needs JDK 17+ and the Android SDK; publish the patched commons 7.1.3-sk12 to mavenLocal first
 ./gradlew buildFoss   # signed foss release → ~/tmp/shiroikuma-memo_<version>_arm64-v8a.apk
 ```
 
-Versioning: `<upstream version>+<fork build>` with the build counter zero-padded to three digits (e.g. `1.7.0+020`), so builds sort in order; versionCode `upstream*10000+build`.
+Versioning: `<upstream version>+<upstream commit pin>+<fork build>` (e.g. `1.7.0+2026-11-16.23-42.g4260b1cb+025`): the pin is the date, time (UTC) and first eight characters of the upstream commit the fork sits on; the build counter is zero-padded to three digits, so builds sort in order. The version code is a plain number, one higher with every build.
