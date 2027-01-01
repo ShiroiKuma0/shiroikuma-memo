@@ -16,3 +16,4 @@ fastlane/report.xml
 .claude/*.*~
 .claude/sessions/
 .claude/.cache/
+.claude/settings.json

@@ -19,7 +19,7 @@ customizations on top of upstream and rebuild as upstream releases new versions.
 ### Git remotes & branches
 
 - `origin` → `git@github.com:ShiroiKuma0/shiroikuma-memo` — our fork (push here).
-- `upstream` → `https://github.com/FossifyOrg/Notes.git` — the original (read-only, for rebasing).
+- `upstream` → `https://github.com/FossifyOrg/Notes.git` — the original (fetch-only; its push address is `DISABLED`).
 - **`main`** mirrors upstream's `main`. We do **not** develop on it.
 - **`custom`** is our development branch. **All our work lives here.** This is the default working branch.
 
@@ -37,67 +37,54 @@ The app ID is deliberately changed so this fork installs **alongside** upstream 
 conflict. The namespace is intentionally kept as `org.fossify.notes` so `R`/`BuildConfig` and all
 source packages remain unchanged — only the installed package id differs.
 
+### Sync, commit, release
+
+Sync, commit and release are the global skills **“up”**, **“c”** and **“p”**, with this repository's
+sheet `~/.claude/skills/up/repos/shiroikuma-memo.md` (facts: remotes, build command, what must
+survive a sync) and the rules `~/.claude/skills/up/RULES.md`. There are no local skills.
+
 ### Versioning & APK naming
 
-We base our version on upstream and add a fork increment (`BUILD_NUMBER`).
-
-- `VERSION_NAME` / `VERSION_CODE` in `gradle.properties` **track upstream** (currently `1.7.0` / `13`).
-- `BUILD_NUMBER` is **our** increment. It starts at `1` and bumps by `1` on every build with changes.
-  It is stored in `gradle.properties` as a **bare integer** (`BUILD_NUMBER=17`) — that is what
-  `buildFoss` increments.
-- **The counter is zero-padded to three digits everywhere it is displayed** (白い熊's global
-  `after-build` rule): in the version name, the APK filename, the git tag and the release title, so
-  those lists sort in build order instead of lexically (`+002` before `+010`, not after it).
-- Fork `versionName` = `"<VERSION_NAME>+<BUILD_NUMBER padded to 3>"` (e.g. `1.7.0+017`).
-- Fork `versionCode` = `VERSION_CODE * 10000 + BUILD_NUMBER` (e.g. `13 * 10000 + 17 = 130017`) —
-  arithmetic on the bare integer; the padding never reaches it.
-- Output APK filename = `shiroikuma-memo_<VERSION_NAME>+<NNN>_arm64-v8a.apk`
-  (e.g. `shiroikuma-memo_1.7.0+017_arm64-v8a.apk`).
-
-So the first build is `+001` (`130001`), the next build with changes is `+002` (`130002`), and so on.
-
-**Never retag or rename what is already published.** Releases up to `1.7.0+16` were cut before the
-padding rule was applied here and keep their unpadded tags; publishing simply carries on padded from
-the current build. Expect the padded tags to sort before the older unpadded ones for a while.
+- **Upstream tracking: `git`** — `custom` is rebased onto the tip of upstream's `main` (upstream has
+  cut no release since 1.7.0), so the fork versionName pins the upstream base:
+  `<upstream>+<base date>.<HH-MM>.g<sha>+<BUILD_NUMBER, 3 digits>`, e.g.
+  `1.7.0+2026-11-16.23-42.g4260b1cb+022`. See the global **`git-versioning`** skill. The pin is
+  computed in `app/build.gradle.kts` (`forkUpstreamPin`: merge base of `HEAD` and `main`, UTC).
+- `VERSION_NAME` / `VERSION_CODE` in `gradle.properties` are **upstream's**; the rebase brings them,
+  never edit them by hand.
+- `BUILD_NUMBER` (bare integer in `gradle.properties`, the NEXT build) is our counter: one higher
+  with every build, **`+000` again on every new upstream base**, zero-padded to three digits wherever
+  it is shown.
+- `FORK_VERSION_CODE` (in `gradle.properties`, the NEXT build) is the version code: a plain number,
+  one higher with every build, never reset and computed from nothing.
+- Output APK: `~/tmp/shiroikuma-memo_<versionName>_arm64-v8a.apk`. A build never overwrites an
+  older APK.
+- Our changelog is `CHANGELOG-shiroikuma.md` (top section `## Unreleased`, written before the
+  build); `CHANGELOG.md` is upstream's and is never touched.
+- Released tags are never renamed: `1.7.0+13`, `+14`, `+16` stay unpadded.
 
 ### Building
 
 Requires **JDK 17+** and the **Android SDK**. On this machine the default `java` is JDK 11, so builds
-must run with JDK 21:
+run with JDK 21:
 
 ```bash
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss < /dev/null
 ```
 
-(`sdk.dir` lives in the gitignored `local.properties` → `/home/shiroikuma/android-sdk`.) See the
-**build-apk** skill for the full build-and-push procedure.
+(`sdk.dir` lives in the gitignored `local.properties` → `/home/shiroikuma/android-sdk`.)
 
 `buildFoss` (defined in `app/build.gradle.kts`):
 1. builds `assembleFossRelease` (signed, via `keystore.properties`),
 2. copies the APK to `~/tmp/shiroikuma-memo_<version>_arm64-v8a.apk`,
-3. **auto-increments `BUILD_NUMBER`** in `gradle.properties` for the next build.
+3. raises `BUILD_NUMBER` and `FORK_VERSION_CODE` in `gradle.properties` for the next build.
 
-### Rebasing onto a new upstream release
-
-When the user says a new upstream version is out, follow the **upstream-new-version** skill. In short:
-1. `git fetch upstream --tags`.
-2. Advance `main` to the new upstream release.
-3. Rebase `custom` onto `main`, preserving every customization in the table above.
-4. Set `VERSION_NAME` / `VERSION_CODE` to the new upstream values and **reset `BUILD_NUMBER` to `1`**.
-5. Build the new `+001` version with `./gradlew buildFoss`; continue further changes as `+002`, `+003`, …
-
-### HARD RULES (do not violate)
-
-- **Never install APKs to the phone automatically.** After building, **ask** the user. Only when they
-  confirm, `adb push` the APK to `/sdcard/tmp/` (the user installs it manually from there). Do **not**
-  use `adb install`.
-- **Never commit or push on your own.** Develop and build, let the user test, and **only commit/push
-  when the user explicitly says "Push"**. Push goes to `origin` (`custom` branch).
+Delivery of the signed APK follows the global **after-build** skill.
 
 ## Build Commands
 
 ```bash
-./gradlew buildFoss              # Our fork build: foss release → ~/tmp + bump BUILD_NUMBER (use this)
+./gradlew buildFoss              # Our fork build: foss release → ~/tmp, raises BUILD_NUMBER and FORK_VERSION_CODE (use this)
 ./gradlew assembleFossRelease    # Build foss release APK only (signed via keystore.properties)
 ./gradlew assembleDebug          # Build debug APK (app id gets .debug suffix)
 ./gradlew detekt                 # Run static analysis (detekt)
@@ -146,7 +133,7 @@ There are no unit or instrumented tests in this repository.
 
 ## Key Configuration Files
 
-- `gradle.properties` — fork app id/namespace, version name/code, `BUILD_NUMBER`.
+- `gradle.properties` — fork app id/namespace, upstream version name/code, `BUILD_NUMBER`, `FORK_VERSION_CODE`.
 - `gradle/libs.versions.toml` — single source of truth for all dependency versions.
 - `app/build.gradle.kts` — Android config, flavors, signing, the `buildFoss` task, fork version logic.
 - `keystore.properties` — signing config (gitignored; points to `~/.android-keystores/shiroikuma-denwa.jks`).
@@ -160,22 +147,18 @@ colors") whenever the installed app id is not `org.fossify.*` — always the cas
 
 - **Source:** the `shiroikuma-commons` fork (`~/git/shiroikuma-commons`, branch `custom`), which strips
   Commons' anti-tamper "fake version" / sideloading checks out entirely.
-- **Delivery:** published to the local Maven repo, consumed as `commons = "7.1.3-sk1"` in
+- **Delivery:** published to the local Maven repo, consumed as `commons = "7.1.3-skN"` in
   `gradle/libs.versions.toml` (`mavenLocal()` is already a repository in `settings.gradle.kts`).
 - Because Commons itself no longer nags, this app carries **no** in-app workaround — no `getPackageName`
   spoof, no `SIDELOADING_FALSE`, no `res/raw/keep.xml`.
 
-**On a fresh machine, or after an upstream bump changes the Commons version — republish before building:**
+The patched AAR lives only in `~/.m2`, not in the repo. If a build fails with “Could not resolve
+org.fossify:commons:<ver>-skN”, that version is not published there: ask the chat of
+`~/git/shiroikuma-commons` (it owns that repository) to publish it; after an upstream bump of the
+Commons version it re-cuts the patches as `<newver>-sk1`. Moving to a newer `-skN` of the same base is
+an edit of the pin plus a build.
 
-```bash
-cd ~/git/shiroikuma-commons
-git checkout <new-commons-tag>     # then re-apply the strip patch (remove the modded-app/sideloading checks)
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :commons:publishToMavenLocal -PVERSION=<ver>-sk1
-```
-
-Then set this app's `commons` pin to `<ver>-sk1`. The patched AAR lives only in `~/.m2`, not in the repo.
-
-## The black-yellow look (1.7.0+018, commons sk19)
+## The black-yellow look
 
 The app follows 白い熊's global **black-yellow-theme** skill in full. What a later change has to keep:
 
