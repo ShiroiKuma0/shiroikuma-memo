@@ -2,6 +2,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
 import java.io.FileInputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.TimeZone
 
 plugins {
     alias(libs.plugins.android)
@@ -23,13 +26,31 @@ fun hasSigningVars(): Boolean {
             && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
 }
 
-// The fork build counter is zero-padded to three digits in the version NAME, so APK filenames, git
-// tags and release titles all sort in build order rather than lexically (+002 before +010). The
-// padding is presentation only: gradle.properties keeps the bare integer that buildFoss increments,
-// and versionCode stays arithmetic.
+// The fork version: "<upstream VERSION_NAME>+<pin>+<NNN>".
+// - The pin names the upstream commit `custom` is rebased on (the merge base with the mirror branch
+//   `main`): "<committer date>.<HH-mm>.g<first 8 of the sha>", in UTC (git-versioning skill).
+// - NNN is BUILD_NUMBER, zero-padded to three digits in the NAME only, so APK files, tags and release
+//   titles sort in build order. It starts again at +000 on every new base.
+// - The version code is the plain number FORK_VERSION_CODE: one higher with every build, never reset
+//   and computed from nothing. buildFoss raises both in gradle.properties.
+fun gitOut(vararg args: String): String? = try {
+    val process = ProcessBuilder("git", *args).directory(rootDir).redirectErrorStream(true).start()
+    val out = process.inputStream.bufferedReader().readText().trim()
+    if (process.waitFor() == 0 && out.isNotEmpty()) out else null
+} catch (_: Exception) {
+    null
+}
+
+val forkUpstreamPin: String = run {
+    val base = gitOut("merge-base", "HEAD", "main") ?: return@run ""
+    val epoch = gitOut("show", "-s", "--format=%ct", base)?.toLongOrNull() ?: return@run ""
+    val format = SimpleDateFormat("yyyy-MM-dd.HH-mm")
+    format.timeZone = TimeZone.getTimeZone("UTC")
+    "+${format.format(Date(epoch * 1000))}.g${base.take(8)}"
+}
 val forkBuildNumber = project.property("BUILD_NUMBER").toString().toInt()
-val forkVersionName = "${project.property("VERSION_NAME")}+${"%03d".format(forkBuildNumber)}"
-val forkVersionCode = project.property("VERSION_CODE").toString().toInt() * 10000 + forkBuildNumber
+val forkVersionName = "${project.property("VERSION_NAME")}$forkUpstreamPin+${"%03d".format(forkBuildNumber)}"
+val forkVersionCode = project.property("FORK_VERSION_CODE").toString().toInt()
 
 base {
     archivesName = "shiroikuma-memo_${forkVersionName}_arm64-v8a"
@@ -146,7 +167,7 @@ detekt {
 }
 
 tasks.register("buildFoss") {
-    description = "Build the foss release APK, copy it to ~/tmp, and bump BUILD_NUMBER for next time."
+    description = "Build the foss release APK, copy it to ~/tmp, and raise BUILD_NUMBER and FORK_VERSION_CODE."
     dependsOn("assembleFossRelease")
     doLast {
         val apkName = "shiroikuma-memo_${forkVersionName}_arm64-v8a.apk"
@@ -155,22 +176,22 @@ tasks.register("buildFoss") {
         targetDir.mkdirs()
         outputDir.listFiles { _, name -> name.endsWith(".apk") }?.firstOrNull()?.let { apk ->
             val targetFile = File(targetDir, apkName)
-            apk.copyTo(targetFile, overwrite = true)
+            if (targetFile.exists()) throw GradleException("$targetFile exists already; a build never overwrites an older one")
+            apk.copyTo(targetFile)
             println("\u001b[1;36m>>> ${targetFile.absolutePath}\u001b[0m")
             println("\u001b[1;36m>>> versionCode $forkVersionCode\u001b[0m")
         } ?: throw GradleException("No APK found in $outputDir")
 
-        // Auto-increment BUILD_NUMBER for the next build.
+        // Raise BUILD_NUMBER and FORK_VERSION_CODE for the next build.
         val propsFile = rootProject.file("gradle.properties")
-        val currentBuildNumber = project.property("BUILD_NUMBER").toString().toInt()
-        val nextBuildNumber = currentBuildNumber + 1
+        val nextBuildNumber = forkBuildNumber + 1
+        val nextVersionCode = forkVersionCode + 1
         propsFile.writeText(
-            propsFile.readText().replace(
-                "BUILD_NUMBER=$currentBuildNumber",
-                "BUILD_NUMBER=$nextBuildNumber"
-            )
+            propsFile.readText()
+                .replace("BUILD_NUMBER=$forkBuildNumber", "BUILD_NUMBER=$nextBuildNumber")
+                .replace("FORK_VERSION_CODE=$forkVersionCode", "FORK_VERSION_CODE=$nextVersionCode")
         )
-        println("\u001b[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber\u001b[0m")
+        println("\u001b[1;36m>>> BUILD_NUMBER raised to $nextBuildNumber, FORK_VERSION_CODE to $nextVersionCode\u001b[0m")
     }
 }
 
