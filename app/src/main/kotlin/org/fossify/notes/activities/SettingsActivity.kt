@@ -8,11 +8,15 @@ import android.graphics.Typeface
 import android.view.Menu
 import android.view.View
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.text.TextUtilsCompat
 import androidx.core.view.ViewCompat
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import org.fossify.commons.filedialog.OpenFile
+import org.fossify.commons.filedialog.OpenRequest
+import org.fossify.commons.filedialog.SaveFile
+import org.fossify.commons.filedialog.SaveRequest
+import org.fossify.notes.helpers.FileKinds
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -35,7 +39,6 @@ import org.fossify.commons.helpers.SHOW_ALL_TABS
 import org.fossify.commons.helpers.UiRole
 import org.fossify.commons.helpers.uiColor
 import org.fossify.commons.helpers.ensureBackgroundThread
-import org.fossify.commons.helpers.isQPlus
 import org.fossify.commons.helpers.isRPlus
 import org.fossify.commons.helpers.isSPlus
 import org.fossify.commons.helpers.isTiramisuPlus
@@ -82,15 +85,6 @@ private const val PILL_ROW_PAD_DP = 6
 
 @Suppress("TooManyFunctions")
 class SettingsActivity : SimpleActivity() {
-    private val notesFileType = "application/json"
-    private val notesImportFileTypes = buildList {
-        add("application/json")
-        if (!isQPlus()) {
-            // Workaround for https://github.com/FossifyOrg/Notes/issues/34
-            add("application/octet-stream")
-        }
-    }
-
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -223,7 +217,7 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private val getContent =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        registerForActivityResult(OpenFile()) { uri ->
             if (uri != null) {
                 toast(org.fossify.commons.R.string.importing)
                 importNotes(uri)
@@ -231,7 +225,7 @@ class SettingsActivity : SimpleActivity() {
         }
 
     private val saveDocument =
-        registerForActivityResult(ActivityResultContracts.CreateDocument(notesFileType)) { uri ->
+        registerForActivityResult(SaveFile()) { uri ->
             if (uri != null) {
                 toast(org.fossify.commons.R.string.exporting)
                 NotesHelper(this).getNotes { notes ->
@@ -447,14 +441,17 @@ class SettingsActivity : SimpleActivity() {
     private fun setupNotesExport() {
         binding.settingsExportNotesHolder.setOnClickListener {
             ExportNotesDialog(this) { filename ->
-                saveDocument.launch("$filename.json")
+                val request = SaveRequest(R.string.files_what_notes_export, FileKinds.NOTES_BACKUP, "$filename.json")
+                runCatching { saveDocument.launch(request) }
+                    .onFailure { toast(org.fossify.commons.R.string.no_app_found) }
             }
         }
     }
 
     private fun setupNotesImport() {
         binding.settingsImportNotesHolder.setOnClickListener {
-            getContent.launch(notesImportFileTypes.toTypedArray())
+            runCatching { getContent.launch(OpenRequest(R.string.files_what_notes_import, FileKinds.NOTES_BACKUP)) }
+                .onFailure { toast(org.fossify.commons.R.string.no_app_found) }
         }
     }
 

@@ -1,8 +1,6 @@
 package org.fossify.notes.activities
 
-import android.accounts.NetworkErrorException
 import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
@@ -30,13 +28,21 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.widget.ActionMenuView
 import androidx.core.net.toUri
 import androidx.viewpager.widget.ViewPager
+import org.fossify.commons.extensions.openShare
+import org.fossify.commons.filedialog.ChooseDirectory
+import org.fossify.commons.filedialog.DirectoryRequest
+import org.fossify.commons.filedialog.FilesAccess
+import org.fossify.commons.filedialog.OpenFile
+import org.fossify.commons.filedialog.OpenRequest
+import org.fossify.commons.filedialog.SaveFile
+import org.fossify.commons.filedialog.SaveRequest
+import org.fossify.commons.filedialog.SkFiles
+import org.fossify.notes.helpers.FileKinds
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.dialogs.SecurityDialog
 import org.fossify.commons.extensions.appLaunched
@@ -98,7 +104,6 @@ import org.fossify.notes.adapters.NotesPagerAdapter
 import org.fossify.notes.databases.NotesDatabase
 import org.fossify.notes.databinding.ActivityMainBinding
 import org.fossify.notes.dialogs.DeleteNoteDialog
-import org.fossify.notes.dialogs.ExportFileDialog
 import org.fossify.notes.dialogs.ImportFolderDialog
 import org.fossify.notes.dialogs.NewNoteDialog
 import org.fossify.notes.dialogs.OpenFileDialog
@@ -138,8 +143,6 @@ class MainActivity : SimpleActivity() {
     private val IMPORT_FILE_SYNC = 1
     private val IMPORT_FILE_NO_SYNC = 2
 
-    private val PICK_OPEN_FILE_INTENT = 1
-    private val PICK_EXPORT_FILE_INTENT = 2
 
     private lateinit var mCurrentNote: Note
     private var mNotes = listOf<Note>()
@@ -163,6 +166,20 @@ class MainActivity : SimpleActivity() {
     private lateinit var searchClearBtn: ImageView
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
+
+    // The three places a file or a directory is asked for: the commons' file dialog, which asks for the access
+    // to all files where it is missing. What comes back is a "file:" address.
+    private val openFileLauncher = registerForActivityResult(OpenFile()) { uri ->
+        if (uri != null) onFilePicked(uri)
+    }
+
+    private val exportFileLauncher = registerForActivityResult(SaveFile()) { uri ->
+        if (uri != null) onExportFilePicked(uri)
+    }
+
+    private val importDirectoryLauncher = registerForActivityResult(ChooseDirectory()) { uri ->
+        if (uri != null) onImportDirectoryPicked(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -190,6 +207,8 @@ class MainActivity : SimpleActivity() {
 
         checkWhatsNewDialog()
         checkIntents(intent)
+        // A start by hand only: a widget or a shortcut opens this screen without an action too, for one note.
+        if (noteToOpen == -1L) FilesAccess.askAtStart(this, R.string.files_access_start)
 
         storeStateVariables()
         if (config.showNotePicker && savedInstanceState == null && hasNoIntent) {
@@ -419,22 +438,6 @@ class MainActivity : SimpleActivity() {
         val wantedNoteId = intent.getLongExtra(OPEN_NOTE_ID, -1L)
         binding.viewPager.currentItem = getWantedNoteIndex(wantedNoteId)
         checkIntents(intent)
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
-        super.onActivityResult(requestCode, resultCode, resultData)
-        if (resultCode != RESULT_OK || resultData?.data == null) return
-
-        val dataUri = resultData.data!!
-        when (requestCode) {
-            PICK_OPEN_FILE_INTENT -> importUri(dataUri)
-            PICK_EXPORT_FILE_INTENT -> if (mNotes.isNotEmpty()) {
-                applicationContext.contentResolver.takePersistableUriPermission(
-                    dataUri, FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-                showExportFilePickUpdateDialog(resultData.dataString!!, getCurrentNoteValue())
-            }
-        }
     }
 
     private fun isCurrentItemChecklist(): Boolean {
@@ -876,64 +879,55 @@ class MainActivity : SimpleActivity() {
         )
     }
 
-    private fun tryOpenFile() {
+    private fun launchPicker(launch: () -> Unit) {
         hideKeyboard()
-        if (hasPermission(PERMISSION_READ_STORAGE)) {
-            openFile()
-        } else {
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-
-                try {
-                    val mimetypes = arrayOf("text/*", "application/json")
-                    putExtra(Intent.EXTRA_MIME_TYPES, mimetypes)
-                    startActivityForResult(this, PICK_OPEN_FILE_INTENT)
-                } catch (e: ActivityNotFoundException) {
-                    toast(org.fossify.commons.R.string.system_service_disabled, Toast.LENGTH_LONG)
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
-            }
-        }
+        runCatching(launch).onFailure { toast(org.fossify.commons.R.string.no_app_found) }
     }
 
-    private fun openFile() {
-        FilePickerDialog(this, canAddShowHiddenButton = true) {
-            checkFile(it, true) {
-                ensureBackgroundThread {
-                    val fileText = it.readText().trim()
-                    val checklistItems = fileText.parseChecklistItems()
-                    if (checklistItems != null) {
-                        val title = it.absolutePath.getFilenameFromPath().substringBeforeLast('.')
-                        val note = Note(
-                            id = null,
-                            title = title,
-                            value = fileText,
-                            type = NoteType.TYPE_CHECKLIST,
-                            path = "",
-                            protectionType = PROTECTION_NONE,
-                            protectionHash = ""
-                        )
-                        runOnUiThread {
-                            OpenFileDialog(this, it.path) {
-                                displayNewNoteDialog(
-                                    note.value,
-                                    title = it.title,
-                                    it.path,
-                                    setChecklistAsDefault = true
-                                )
-                            }
+    private fun tryOpenFile() = launchPicker {
+        openFileLauncher.launch(OpenRequest(R.string.files_what_open_note, FileKinds.NOTE))
+    }
+
+    // A real path can be kept in step with its note; any other address goes the old way.
+    private fun onFilePicked(uri: Uri) {
+        val path = uri.path?.takeIf { SkFiles.isPath(uri) }
+        if (path != null) openFile(path) else importUri(uri)
+    }
+
+    private fun openFile(path: String) {
+        checkFile(path, true) {
+            ensureBackgroundThread {
+                val fileText = it.readText().trim()
+                val checklistItems = fileText.parseChecklistItems()
+                if (checklistItems != null) {
+                    val title = it.absolutePath.getFilenameFromPath().substringBeforeLast('.')
+                    val note = Note(
+                        id = null,
+                        title = title,
+                        value = fileText,
+                        type = NoteType.TYPE_CHECKLIST,
+                        path = "",
+                        protectionType = PROTECTION_NONE,
+                        protectionHash = ""
+                    )
+                    runOnUiThread {
+                        OpenFileDialog(this, it.path) {
+                            displayNewNoteDialog(
+                                note.value,
+                                title = it.title,
+                                it.path,
+                                setChecklistAsDefault = true
+                            )
                         }
-                    } else {
-                        runOnUiThread {
-                            OpenFileDialog(this, it.path) {
-                                displayNewNoteDialog(
-                                    value = it.value,
-                                    title = it.title,
-                                    path = it.path
-                                )
-                            }
+                    }
+                } else {
+                    runOnUiThread {
+                        OpenFileDialog(this, it.path) {
+                            displayNewNoteDialog(
+                                value = it.value,
+                                title = it.title,
+                                path = it.path
+                            )
                         }
                     }
                 }
@@ -1105,22 +1099,23 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    private fun openFolder() {
-        handlePermission(PERMISSION_READ_STORAGE) { hasPermission ->
-            if (hasPermission) {
-                FilePickerDialog(this, pickFile = false, canAddShowHiddenButton = true) {
-                    openFolder(it) {
-                        ImportFolderDialog(this, it.path) {
-                            NotesHelper(this).getNotes {
-                                mNotes = it
-                                showSaveButton = false
-                                initViewPager()
-                            }
-                        }
+    private fun openFolder() = launchPicker {
+        importDirectoryLauncher.launch(DirectoryRequest(R.string.files_what_import_dir))
+    }
+
+    private fun onImportDirectoryPicked(uri: Uri) {
+        val directory = SkFiles.directory(uri)
+        when {
+            directory == null -> toast(R.string.files_not_on_device)
+            directory.listFiles() == null -> toast(org.fossify.commons.R.string.no_storage_permissions)
+            else -> openFolder(directory.path) {
+                ImportFolderDialog(this, it.path) {
+                    NotesHelper(this).getNotes {
+                        mNotes = it
+                        showSaveButton = false
+                        initViewPager()
                     }
                 }
-            } else {
-                toast(org.fossify.commons.R.string.no_storage_permissions)
             }
         }
     }
@@ -1137,49 +1132,24 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    private fun tryExportAsFile() {
-        hideKeyboard()
-        if (hasPermission(PERMISSION_WRITE_STORAGE)) {
-            exportAsFile()
-        } else {
-            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                type = "text/*"
-                putExtra(Intent.EXTRA_TITLE, "${mCurrentNote.title.removeSuffix(".txt")}.txt")
-                addCategory(Intent.CATEGORY_OPENABLE)
-
-                try {
-                    startActivityForResult(this, PICK_EXPORT_FILE_INTENT)
-                } catch (e: ActivityNotFoundException) {
-                    toast(org.fossify.commons.R.string.system_service_disabled, Toast.LENGTH_LONG)
-                } catch (e: NetworkErrorException) {
-                    toast(getString(R.string.cannot_load_over_internet), Toast.LENGTH_LONG)
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
-            }
-        }
+    private fun tryExportAsFile() = launchPicker {
+        val name = "${mCurrentNote.title.removeSuffix(".txt")}.txt"
+        exportFileLauncher.launch(SaveRequest(R.string.files_what_export_note, FileKinds.NOTE, name))
     }
 
-    private fun exportAsFile() {
-        ExportFileDialog(this, mCurrentNote) {
-            val textToExport = if (mCurrentNote.type == NoteType.TYPE_TEXT) {
-                getCurrentNoteText()
-            } else {
-                mCurrentNote.value
-            }
-
-            if (textToExport == null || textToExport.isEmpty()) {
-                toast(org.fossify.commons.R.string.unknown_error_occurred)
-            } else if (mCurrentNote.type == NoteType.TYPE_TEXT) {
-                showExportFilePickUpdateDialog(it, textToExport)
-            } else {
-                tryExportNoteValueToFile(
-                    path = it,
-                    title = mCurrentNote.title,
-                    content = textToExport,
-                    showSuccessToasts = true
+    private fun onExportFilePicked(uri: Uri) {
+        if (mNotes.isEmpty()) return
+        val path = uri.path?.takeIf { SkFiles.isPath(uri) }
+        if (path != null) {
+            showExportFilePickUpdateDialog(path, getCurrentNoteValue())
+        } else {
+            // A document lent by a provider; a real path from our own dialog needs no grant.
+            runCatching {
+                applicationContext.contentResolver.takePersistableUriPermission(
+                    uri, FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION
                 )
             }
+            showExportFilePickUpdateDialog(uri.toString(), getCurrentNoteValue())
         }
     }
 
@@ -1232,6 +1202,10 @@ class MainActivity : SimpleActivity() {
                 showSuccessToasts = showSuccessToasts,
                 callback = callback
             )
+        } else if (FilesAccess.granted) {
+            // With the access to all files a path is written as it is; the old storage permission is never
+            // given on a present Android.
+            exportNoteValueToFile(path, content, showSuccessToasts, callback)
         } else {
             handlePermission(PERMISSION_WRITE_STORAGE) {
                 if (it) {
@@ -1513,15 +1487,13 @@ class MainActivity : SimpleActivity() {
             return
         }
 
-        val res = resources
-        val shareTitle = res.getString(org.fossify.commons.R.string.share_via)
-        Intent().apply {
-            action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_SUBJECT, mCurrentNote.title)
-            putExtra(Intent.EXTRA_TEXT, text)
-            type = "text/plain"
-            startActivity(Intent.createChooser(this, shareTitle))
-        }
+        openShare(
+            Intent(Intent.ACTION_SEND).apply {
+                putExtra(Intent.EXTRA_SUBJECT, mCurrentNote.title)
+                putExtra(Intent.EXTRA_TEXT, text)
+                type = "text/plain"
+            }
+        )
     }
 
     @SuppressLint("NewApi")

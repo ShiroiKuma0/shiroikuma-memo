@@ -187,6 +187,23 @@ The app follows 白い熊's global **black-yellow-theme** skill in full. What a 
 - A destructive confirmation passes `destructive = true` (`ConfirmationDialog`) or
   `destructiveButton = AlertDialog.BUTTON_POSITIVE` (`setupDialogStuff`).
 
+## File dialog and share dialog (from Commons, since +023)
+
+Both dialogs are the commons' (`org.fossify.commons.filedialog`, `sharedialog`; rules: black-yellow-theme
+skill, “File dialog” and “Share dialog”, and `COMMONS-DIALOGS.md` beside it). What a later change has to keep:
+
+- **No picker of Android's and no `FilePickerDialog` is opened by the app.** A file or a directory is asked
+  for with the contracts `OpenFile`, `SaveFile`, `ChooseDirectory` (since Commons sk11 they never open Android's
+  picker: without the access to all files the dialog asks for it, and “Not now” chooses nothing); from inside a dialog with `chooseDirectoryPath` (`extensions/Activity.kt`). The kinds of file
+  are in `helpers/FileKinds.kt`; every request has a `files_what_…` string, in Japanese too.
+- **What comes back is `file:`; addresses stored earlier can be `content:`.** `SkFiles.isPath`, `SkFiles.write`, `SkFiles.document`,
+  `SkFiles.createIn`; `takePersistableUriPermission` for `content:` only. A note linked to a real path is
+  written directly when `FilesAccess.granted` (`tryExportNoteValueToFile`).
+- **A share is `openShare(send)`**, never `createChooser`.
+- `FilesAccess.askAtStart` is called in `MainActivity.onCreate` only when no note was asked for
+  (`OPEN_NOTE_ID`): widgets and shortcuts open that screen without an action.
+- The UI page has the sections `roles_share` and `roles_files` (`addFileDialogSection`).
+
 ## Commit convention — no Claude attribution
 
 Do **not** add any `Co-Authored-By: Claude …` trailer — nor a "🤖 Generated with Claude Code" / Anthropic-attribution line — to commit messages or PR bodies in this repo. 白い熊 does not want Claude attribution in the history; this **overrides** the harness's default to append such a trailer. End commit messages at the last line of the body. (The existing history was scrubbed of these trailers on 2026-06-08; the global rule lives in `~/.claude/CLAUDE.md`.)

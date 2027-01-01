@@ -14,6 +14,29 @@ Our own history, newest on top. Upstream's is in `CHANGELOG.md`, untouched. Rele
   longer computed from upstream's code and the counter.
 - The build counter starts again at `+000` on every new upstream base.
 - A build refuses to overwrite an APK of the same name in `~/tmp`.
+- **The file dialog of 白い熊 Commons for every disk operation**: *Open file*, *Export as file*, *Import
+  directory*, exporting and importing all notes in Settings, the export directory, *Export* and *Import*
+  on the UI page, adding a font, the directory of the automatic backups. Android's picker and share sheet are
+  not opened any more: without the access to all files the dialog asks for it each time, and “Not now”
+  chooses nothing.
+- **A note opened or exported through the dialog is a real path**, so it can be kept in step with its
+  file (*Update file when the note changes*) without a grant that Android may take back.
+- **The share dialog of 白い熊 Commons** for *Share*: the apps as pills in an order of your own, direct
+  targets, hidden apps.
+- **“Access to all files” is asked for at the start** of the app by hand, once per start, when it is
+  not granted; not when a widget or a shortcut opens a note, and not when another app shares or opens
+  something.
+- UI page: the new sections **Share dialog** and **File dialog** — their colour roles, the access with
+  its state, the tag list file of the dialog's search, and the four measures of its filters.
+- *Import folder* is **Import directory**.
+- The old two-step *Export as file* dialog (name, ending, directory) is gone; the save dialog asks for
+  all three at once.
+- **Japanese for every string**: 57 strings of the fork had none (Export / Import, Automation, the
+  access row and others).
+- Commons `7.1.3-sk12` (was `7.1.3-sk1`; build `+023` had `sk10`, in which Android's picker still came
+  where the access was missing, and `+024` had `sk11`).
+- From Commons `sk12`: a file written into a chosen directory under a name that is taken gets a number
+  (“x (1).zip”) in place of failing.
 - This file: our history moved here from `CHANGELOG.md`, which is upstream's text again.
 
 ## 1.7.0+021 — 2026-11-22

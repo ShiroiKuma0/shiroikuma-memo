@@ -1,9 +1,10 @@
 package org.fossify.notes.dialogs
 
 import androidx.appcompat.app.AlertDialog
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.ensureBackgroundThread
+import org.fossify.notes.R
+import org.fossify.notes.extensions.chooseDirectoryPath
 import org.fossify.notes.activities.SimpleActivity
 import org.fossify.notes.databinding.DialogManageAutomaticBackupsBinding
 import org.fossify.notes.extensions.config
@@ -76,7 +77,7 @@ class ManageAutoBackupsDialog(private val activity: SimpleActivity, onSuccess: (
 
     private fun selectBackupFolder() {
         activity.hideKeyboard(binding.backupNotesFilename)
-        FilePickerDialog(activity, backupFolder, false, showFAB = true) { path ->
+        activity.chooseDirectoryPath(R.string.files_what_backup_dir, backupFolder) { path ->
             activity.handleSAFDialog(path) { grantedSAF ->
                 if (!grantedSAF) {
                     return@handleSAFDialog

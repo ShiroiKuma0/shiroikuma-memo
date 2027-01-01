@@ -183,7 +183,7 @@
     </plurals>
 
     <!-- Import / Export -->
-    <string name="import_folder">Import folder</string>
+    <string name="import_folder">Import directory</string>
     <string name="export_notes">Export notes</string>
     <string name="import_notes">Import notes</string>
     <string name="import_notes_pro">Import notes (Pro)</string>
@@ -233,4 +233,26 @@
     <string name="reset_all_colours_desc">Every colour on this page goes back to its default. Fonts are kept.</string>
     <string name="reset_all_colours_confirm">Reset every colour to its default?</string>
     <string name="reset_action">Reset</string>
+    <!-- The file dialog and the share dialog of the commons (7.1.3-sk10) -->
+    <string name="files_access_start">The app needs it to open and save notes, exports and fonts in its own dialog, to keep a note in step with its file, and to write backups to any directory.</string>
+    <string name="files_what_open_note">A text file to open as a note</string>
+    <string name="files_what_export_note">This note as a file</string>
+    <string name="files_what_import_dir">A directory whose files become notes</string>
+    <string name="files_what_export_dir_notes">Where the notes are written as files</string>
+    <string name="files_what_notes_export">All notes in one file</string>
+    <string name="files_what_notes_import">A file with notes to import</string>
+    <string name="files_what_export_dir">Where the exports are written</string>
+    <string name="files_what_export">An export of this app</string>
+    <string name="files_what_import">An export to import</string>
+    <string name="files_what_font">A font for this app</string>
+    <string name="files_what_backup_dir">Where the automatic backups are written</string>
+    <string name="files_kind_note">Text files</string>
+    <string name="files_kind_notes_backup">Notes files (JSON)</string>
+    <string name="files_kind_export">Exports of this app (ZIP)</string>
+    <string name="files_kind_font">Font files (TTF, OTF)</string>
+    <string name="files_not_on_device">Choose a place in this device’s own storage.</string>
+    <string name="tag_list">Tag list file</string>
+    <string name="tag_list_clear">Use no tag list</string>
+    <string name="tag_list_none">None</string>
+    <string name="tag_list_note">An Org file with one tag per list item, for instance “- 哲学 :: philosophy”. The words after “::” also find the tag. 白い熊’s other apps read the same file.</string>
 </resources>

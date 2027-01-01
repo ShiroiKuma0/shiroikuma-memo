@@ -6,6 +6,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.documentfile.provider.DocumentFile
+import org.fossify.commons.filedialog.SkFiles
 import org.fossify.commons.extensions.getSharedPrefs
 import org.fossify.commons.helpers.ACCENT_COLOR
 import org.fossify.commons.helpers.APP_ID
@@ -161,8 +162,7 @@ object SettingsExport {
 
     fun exportDir(context: Context): DocumentFile? =
         getDirUri(context)
-            ?.let { runCatching { DocumentFile.fromTreeUri(context, it) }.getOrNull() }
-            ?.takeIf { it.isDirectory }
+            ?.let { SkFiles.document(context, it) }
 
     /** Newest export file in the configured directory, or null (no directory / no export yet). */
     fun latestExport(context: Context): DocumentFile? {
@@ -364,7 +364,7 @@ object SettingsExport {
         // nothing to rename, and abort() deleting the file is what keeps the directory clean.
         val staged = file.name == name + PART_SUFFIX
         return Target(
-            open = { context.contentResolver.openOutputStream(file.uri) ?: error("cannot open ${file.uri}") },
+            open = { SkFiles.write(context, file.uri) ?: error("cannot open ${file.uri}") },
             commit = { if (staged) check(file.renameTo(name)) { "cannot rename to $name" } },
             abort = { file.delete() },
             size = { file.length() },
@@ -384,12 +384,12 @@ object SettingsExport {
      */
     private fun stagedSafFile(dir: DocumentFile, name: String): DocumentFile {
         val partName = name + PART_SUFFIX
-        val part = dir.createFile(OCTET_MIME, partName)
+        val part = SkFiles.createIn(dir, OCTET_MIME, partName)
         if (part != null && part.name == partName) {
             return part
         }
         part?.delete()
-        return dir.createFile(ZIP_MIME, name) ?: error("cannot create $name in ${dir.name}")
+        return SkFiles.createIn(dir, ZIP_MIME, name) ?: error("cannot create $name in ${dir.name}")
     }
 
     /**
@@ -397,6 +397,7 @@ object SettingsExport {
      * so an automation reply names a path 白い熊 can actually open. Falls back to the URI.
      */
     private fun displayPathOf(uri: Uri): String {
+        if (SkFiles.isPath(uri)) return uri.path ?: uri.toString()
         val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return uri.toString()
         val volume = docId.substringBefore(':', "")
         val relative = docId.substringAfter(':', "")

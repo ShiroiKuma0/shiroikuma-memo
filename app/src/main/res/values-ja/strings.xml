@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_launcher_name">白い熊 メモ</string>
 
     <!-- 白い熊 メモ UI (granular theme & fonts) -->
@@ -105,7 +105,7 @@
     <string name="checklist_is_empty">チェックリストが空です</string>
     <string name="delete_checked_items">完了した項目を削除</string>
     <string name="add_to_the_top">上部に追加</string>
-    <string name="import_folder">フォルダからインポート</string>
+    <string name="import_folder">ディレクトリからインポート</string>
     <string name="export_notes">メモをすべてエクスポート</string>
     <string name="import_notes">メモをインポート</string>
     <string name="import_notes_pro">メモをインポート (Pro)</string>
@@ -152,4 +152,87 @@
     <string name="reset_all_colours_desc">このページのすべての色を既定に戻します。フォントはそのままです。</string>
     <string name="reset_all_colours_confirm">すべての色を既定に戻しますか？</string>
     <string name="reset_action">リセット</string>
+    <!-- The file dialog and the share dialog of the commons (7.1.3-sk10) -->
+    <string name="files_access_start">メモ、エクスポート、フォントをアプリ自身のダイアログで開いたり保存したりするため、メモをファイルと同期させるため、またバックアップを好きなディレクトリに書き込むために必要です。</string>
+    <string name="files_what_open_note">メモとして開くテキストファイル</string>
+    <string name="files_what_export_note">このメモをファイルに</string>
+    <string name="files_what_import_dir">中のファイルをメモにするディレクトリ</string>
+    <string name="files_what_export_dir_notes">メモをファイルとして書き出す場所</string>
+    <string name="files_what_notes_export">すべてのメモを 1 つのファイルに</string>
+    <string name="files_what_notes_import">読み込むメモのファイル</string>
+    <string name="files_what_export_dir">エクスポートの保存先</string>
+    <string name="files_what_export">このアプリのエクスポート</string>
+    <string name="files_what_import">読み込むエクスポート</string>
+    <string name="files_what_font">このアプリで使うフォント</string>
+    <string name="files_what_backup_dir">自動バックアップの保存先</string>
+    <string name="files_kind_note">テキストファイル</string>
+    <string name="files_kind_notes_backup">メモのファイル（JSON）</string>
+    <string name="files_kind_export">このアプリのエクスポート（ZIP）</string>
+    <string name="files_kind_font">フォントファイル（TTF、OTF）</string>
+    <string name="files_not_on_device">この端末のストレージ内の場所を選んでください。</string>
+    <string name="tag_list">タグ一覧のファイル</string>
+    <string name="tag_list_clear">タグ一覧を使わない</string>
+    <string name="tag_list_none">なし</string>
+    <string name="tag_list_note">1 項目に 1 つのタグを書いた Org ファイルです（例:「- 哲学 :: philosophy」）。「::」の後の語でもそのタグが見つかります。白い熊のほかのアプリも同じファイルを読みます。</string>
+
+    <!-- Strings that had no Japanese until 1.7.0+023 -->
+    <string name="all_files_access">全ファイルへのアクセス</string>
+    <string name="all_files_access_granted">許可済み</string>
+    <string name="all_files_access_needed">未許可 — タップすると、どのディレクトリにも書き込めるようにできます</string>
+    <string name="allow_alarm_automatic_backups">メモを自動でバックアップするには、正確なアラームの設定をアプリに許可してください。</string>
+    <string name="automation_contains_app">アプリの設定</string>
+    <string name="automation_contains_colors">UI の色とテーマ</string>
+    <string name="automation_contains_fonts">取り込んだフォント</string>
+    <string name="automation_contains_notes">メモ — 自分で書いた文章。再インストールや同期では戻りません</string>
+    <string name="automation_data_channel">自動化データ</string>
+    <string name="automation_data_exporting">メモと設定をエクスポートしています…</string>
+    <string name="automation_data_importing">メモと設定を復元しています…</string>
+    <string name="automation_require_token">認証トークンを使いますか？</string>
+    <string name="automation_require_token_desc">オフ: 姉妹アプリならどれでも自動化を実行できます。オン: 呼び出し側は下のトークンも示す必要があります。どちらの場合も、データの受け渡し口は呼び出し側のパッケージと署名を確認します。</string>
+    <string name="automation_token">自動化トークン — タップでコピー</string>
+    <string name="automation_token_copied">トークンをクリップボードにコピーしました</string>
+    <string name="automation_token_regenerate">再生成</string>
+    <string name="automation_token_regenerate_warning">新しいトークンを生成しますか？白い熊 自由作業盤やほかのタスクに貼り付けてある今のトークンは、新しいものを貼り直すまで使えなくなります。</string>
+    <string name="automation_token_regenerated">トークンを再生成しました</string>
+    <string name="cannot_load_over_internet">このアプリはインターネット上のファイルを読み込めません</string>
+    <string name="eim_cat_app">アプリの設定</string>
+    <string name="eim_cat_colors">UI の色</string>
+    <string name="eim_cat_fonts">フォント</string>
+    <string name="eim_cat_notes">メモ — すべてのメモの本文</string>
+    <string name="eim_cat_notes_short">メモ</string>
+    <string name="eim_dialog_desc">エクスポートまたはインポートする項目を選んでください。エクスポートは下のディレクトリに 1 つのファイルとして書き込まれます。</string>
+    <string name="eim_dialog_title">エクスポート / インポート — 白い熊 メモ</string>
+    <string name="eim_dir_caption">エクスポート先ディレクトリ</string>
+    <string name="eim_dir_unset">未設定 — タップしてディレクトリを選択</string>
+    <string name="eim_export">エクスポート</string>
+    <string name="eim_export_done_title">✓ エクスポート完了</string>
+    <string name="eim_export_fail">エクスポートに失敗しました: %1$s</string>
+    <string name="eim_export_ok">エクスポートしました: %1$s</string>
+    <string name="eim_exporting">エクスポートしています…</string>
+    <string name="eim_heading">エクスポート / インポート</string>
+    <string name="eim_import">インポート</string>
+    <string name="eim_import_done_body">復元しました:\n\n%1$s\n\nすべてを反映するには再起動してください。</string>
+    <string name="eim_import_done_title" tools:ignore="StringFormatInvalid">✓ インポート — 100% 成功</string>
+    <string name="eim_import_fail">インポートに失敗しました: %1$s</string>
+    <string name="eim_import_none">このファイルには白い熊 メモのエクスポートがありません。</string>
+    <string name="eim_importing">インポートしています…</string>
+    <string name="eim_last">前回のエクスポート: %1$s</string>
+    <string name="eim_none_selected">項目が選ばれていません。</string>
+    <string name="eim_restart_later">後で</string>
+    <string name="eim_restart_now">今すぐ再起動</string>
+    <string name="eim_row_summary">色、フォント、アプリの設定、そしてメモそのものまで、項目ごとにエクスポートまたはインポートします。</string>
+    <string name="eim_select_all">すべて選択</string>
+    <string name="eim_warn_nodir">ディレクトリが未設定です — 選んでおくとワンタップでエクスポートできます。</string>
+    <string name="eim_warn_none">このディレクトリにはまだエクスポートがありません。</string>
+    <string name="enable_automation">自動化によるエクスポート</string>
+    <string name="enable_automation_desc">姉妹アプリがこのアプリのエクスポートを実行し、データをバックアップできます。</string>
+    <plurals name="num_checked_items">
+        <item quantity="other">完了した項目 %d 件</item>
+    </plurals>
+    <string name="password_protect_note_deletion">メモの削除をパスワードで保護</string>
+    <string name="state_progress_unit_category">項目</string>
+    <string name="state_progress_unit_notes">メモ</string>
+    <string name="this_note_is_linked">このメモは端末内のファイルと連動しています。</string>
+    <string name="uncheck_all_items">すべての項目のチェックを外す</string>
+    <string name="use_for_this_checklist">このチェックリストにのみ使う</string>
 </resources>

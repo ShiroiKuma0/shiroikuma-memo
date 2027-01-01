@@ -1,11 +1,11 @@
 package org.fossify.notes.dialogs
 
 import androidx.appcompat.app.AlertDialog
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.extensions.*
 import org.fossify.notes.R
 import org.fossify.notes.activities.SimpleActivity
 import org.fossify.notes.databinding.DialogExportFilesBinding
+import org.fossify.notes.extensions.chooseDirectoryPath
 import org.fossify.notes.extensions.config
 import org.fossify.notes.models.Note
 
@@ -17,7 +17,7 @@ class ExportFilesDialog(val activity: SimpleActivity, val notes: ArrayList<Note>
 
             extension.setText(activity.config.lastUsedExtension)
             folderPath.setOnClickListener {
-                FilePickerDialog(activity, realPath, false, false, true, true) {
+                activity.chooseDirectoryPath(R.string.files_what_export_dir_notes, realPath) {
                     folderPath.setText(activity.humanizePath(it))
                     realPath = it
                 }
